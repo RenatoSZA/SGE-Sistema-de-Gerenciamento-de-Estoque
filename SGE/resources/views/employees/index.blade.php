@@ -41,7 +41,7 @@
             
             @forelse($employees as $emp)
                 @php
-                    $initials = strtoupper($emp->initials());
+                    $initials = mb_strtoupper($emp->initials(), 'UTF-8');
                     
                     $statusColor = $emp->is_active ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' : 'bg-red-500 border-2 border-white/80';
                     $textColor = $emp->is_active ? 'text-white' : 'text-white/75';

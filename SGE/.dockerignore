@@ -1,0 +1,28 @@
+# Dependências locais e builds
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+
+# Arquivos de ambiente e banco local
+.env
+.env.*
+!.env.example
+database/*.sqlite
+database/*.sqlite-journal
+
+# Cache e logs locais
+storage/logs/*.log
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*.php
+storage/*.key
+bootstrap/cache/*.php
+.phpunit.result.cache
+
+# Controle de versão e IDE
+.git
+.gitignore
+.vscode
+.idea

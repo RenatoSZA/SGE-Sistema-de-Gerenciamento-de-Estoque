@@ -12,7 +12,7 @@
         <div class="flex gap-4 w-full md:w-auto">
             <!-- Pesquisa -->
             <form action="{{ route('products.index') }}" method="GET" role="search" aria-label="Buscar produtos" class="relative flex-1 md:w-[300px]">
-                <label for="search-products" class="sr-only">Buscar produto por nome, marca ou categoria</label>
+                <label for="search-products" class="sr-only">Buscar produto por nome, marca ou setor</label>
                 <input id="search-products" type="search" name="search" value="{{ request('search') }}" placeholder="Buscar produto..." class="w-full bg-white/10 border-2 border-transparent focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow text-white rounded-full px-4 py-2 pl-10 outline-none transition-colors placeholder:text-white/70">
                 <svg aria-hidden="true" class="w-5 h-5 text-white/70 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </form>
@@ -35,7 +35,7 @@
                 <div role="columnheader" class="w-16 text-center">ESTOQUE</div>
                 <div role="columnheader" class="flex-1 px-2">NOME</div>
                 <div role="columnheader" class="w-1/4 px-2 hidden md:block">MARCA</div>
-                <div role="columnheader" class="w-1/4 px-2 hidden md:block">CATEGORIA</div>
+                <div role="columnheader" class="w-1/4 px-2 hidden md:block">SETOR</div>
                 <div role="columnheader" class="w-32 text-right pr-2">AÇÕES</div>
             </div>
         </div>
@@ -61,17 +61,17 @@
                     
                     <!-- Nome -->
                     <div role="cell" class="flex-1 bg-brand-light-brown/80 text-brand-brown font-bold text-xs px-3 py-2 rounded-sm truncate">
-                        {{ strtoupper($product->name) }}
+                        {{ mb_strtoupper($product->name, 'UTF-8') }}
                     </div>
                     
                     <!-- Marca -->
                     <div role="cell" class="w-1/4 bg-brand-light-brown/80 text-brand-brown font-bold text-xs px-3 py-2 rounded-sm truncate hidden md:block">
-                        {{ strtoupper($product->brand) }}
+                        {{ mb_strtoupper($product->brand, 'UTF-8') }}
                     </div>
 
                     <!-- Setor / Categoria -->
                     <div role="cell" class="w-1/4 bg-brand-light-brown/80 text-brand-brown font-bold text-xs px-3 py-2 rounded-sm truncate hidden md:block">
-                        {{ strtoupper($product->sector) }}
+                        {{ mb_strtoupper($product->sector, 'UTF-8') }}
                     </div>
 
                     <!-- Ações -->

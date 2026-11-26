@@ -105,8 +105,14 @@
         @if(isset($employee))
             <!-- Linha 4: Status -->
             <div class="flex items-center gap-2 mt-2">
-                <input type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $employee->is_active) ? 'checked' : '' }} class="w-5 h-5 accent-brand-yellow focus:ring-2 focus:ring-brand-yellow rounded">
-                <label for="is_active" class="text-white/90 font-bold uppercase tracking-wider text-sm cursor-pointer">Usuário Ativo no Sistema</label>
+                @if(auth()->id() === $employee->id)
+                    <input type="hidden" name="is_active" value="1">
+                    <input type="checkbox" id="is_active" value="1" checked disabled class="w-5 h-5 accent-brand-yellow rounded opacity-60 cursor-not-allowed">
+                    <label for="is_active" class="text-white/70 font-bold uppercase tracking-wider text-sm cursor-not-allowed">Usuário Ativo no Sistema (Sua própria conta não pode ser desativada)</label>
+                @else
+                    <input type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $employee->is_active) ? 'checked' : '' }} class="w-5 h-5 accent-brand-yellow focus:ring-2 focus:ring-brand-yellow rounded">
+                    <label for="is_active" class="text-white/90 font-bold uppercase tracking-wider text-sm cursor-pointer">Usuário Ativo no Sistema</label>
+                @endif
             </div>
         @else
             <div role="note" class="bg-brand-yellow/10 border border-brand-yellow/30 p-4 rounded-xl mt-2 text-sm text-brand-yellow font-medium">

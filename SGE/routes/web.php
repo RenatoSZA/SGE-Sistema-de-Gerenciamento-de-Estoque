@@ -33,6 +33,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/historico', [\App\Http\Controllers\StockMovementController::class, 'index'])->name('stock.history');
     Route::get('/suporte', [\App\Http\Controllers\SupportController::class, 'index'])->name('support.index');
     Route::post('/suporte', [\App\Http\Controllers\SupportController::class, 'store'])->name('support.store');
+
+    Route::get('/wiki/{folder?}/{page?}', [\App\Http\Controllers\WikiController::class, 'show'])->name('wiki.index');
 });
 
 require __DIR__.'/auth.php';

@@ -16,15 +16,22 @@
         <form class="flex flex-col gap-5 flex-1" action="{{ route('support.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             
-            <div>
-                <label for="support-subject" class="block text-white/80 text-xs font-bold mb-1 uppercase tracking-wider">Assunto / Problema</label>
-                <select id="support-subject" name="subject" class="w-full bg-white/5 border border-white/20 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow text-white rounded-lg px-4 py-3 outline-none transition-colors font-medium">
-                    <option class="text-black" value="acesso">Dificuldade em acessar a conta</option>
-                    <option class="text-black" value="estoque">Erro ao registrar entrada/saída</option>
-                    <option class="text-black" value="produto">Problema com cadastro de produto</option>
-                    <option class="text-black" value="lentidao">Relatar lentidão no sistema</option>
-                    <option class="text-black" value="outros">Outros...</option>
-                </select>
+            <div x-data="{ selectedSubject: 'Dificuldade em acessar a conta' }" class="flex flex-col gap-3">
+                <div>
+                    <label for="support-subject" class="block text-white/80 text-xs font-bold mb-1 uppercase tracking-wider">Assunto / Problema</label>
+                    <select id="support-subject" name="subject" x-model="selectedSubject" class="w-full bg-white/5 border border-white/20 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow text-white rounded-lg px-4 py-3 outline-none transition-colors font-medium">
+                        <option class="text-black" value="Dificuldade em acessar a conta">Dificuldade em acessar a conta</option>
+                        <option class="text-black" value="Erro ao registrar entrada/saída">Erro ao registrar entrada/saída</option>
+                        <option class="text-black" value="Problema com cadastro de produto">Problema com cadastro de produto</option>
+                        <option class="text-black" value="Relatar lentidão no sistema">Relatar lentidão no sistema</option>
+                        <option class="text-black" value="Outros">Outros...</option>
+                    </select>
+                </div>
+
+                <div x-show="selectedSubject === 'Outros'" x-cloak style="display: none;">
+                    <label for="support-custom-subject" class="block text-white/80 text-xs font-bold mb-1 uppercase tracking-wider">Especifique o Assunto</label>
+                    <input id="support-custom-subject" type="text" name="custom_subject" :required="selectedSubject === 'Outros'" maxlength="100" placeholder="Ex: Falha no leitor de código de barras..." class="w-full bg-white/5 border border-white/20 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow text-white rounded-lg px-4 py-3 outline-none transition-colors font-medium placeholder:text-white/50">
+                </div>
             </div>
 
             <div class="flex-1 flex flex-col">
@@ -64,7 +71,7 @@
                     </button>
                 </h3>
                 <div id="faq-panel-1" role="region" aria-labelledby="faq-btn-1" x-show="open === 1" class="px-5 pb-4 text-white/85 text-sm border-t border-white/10 pt-3" style="display: none;">
-                    Na tela de login, clique em "Esqueci minha senha". O sistema solicitará sua Matrícula e Email cadastrado. Um link de redefinição será enviado imediatamente para você.
+                    Na tela de login, clique em "Esqueceu sua senha?". O sistema solicitará seu Email cadastrado e enviará imediatamente um link de redefinição. Caso não tenha acesso ao e-mail, solicite o reset para a senha padrão (Mudar@123) a um Gerente ou Administrador.
                 </div>
             </div>
 
@@ -103,7 +110,7 @@
                     @foreach($tickets as $ticket)
                         <div class="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white flex justify-between items-center gap-2">
                             <div class="truncate">
-                                <span class="font-bold text-brand-yellow">[{{ strtoupper($ticket->subject) }}]</span>
+                                <span class="font-bold text-brand-yellow">[{{ mb_strtoupper($ticket->subject, 'UTF-8') }}]</span>
                                 <span class="opacity-90">{{ $ticket->description }}</span>
                                 <span class="text-white/60 ml-1">({{ $ticket->user->name ?? 'Usuário' }})</span>
                                 @if($ticket->attachment_path)

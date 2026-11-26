@@ -18,7 +18,7 @@ new #[Layout('components.layouts.guest')] class extends Component {
 
         Password::sendResetLink($this->only('email'));
 
-        session()->flash('status', __('A reset link will be sent if the account exists.'));
+        session()->flash('status', __('Se o e-mail informado estiver cadastrado, um link de recuperação será enviado.'));
     }
 }; ?>
 

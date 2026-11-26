@@ -9,12 +9,12 @@ class AlertController extends Controller
 {
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'message' => 'required|string|max:255',
             'type' => 'required|in:danger,warning,info',
         ]);
 
-        Alert::create($request->all());
+        Alert::create($validated);
 
         return back()->with('success', 'Aviso criado com sucesso.');
     }

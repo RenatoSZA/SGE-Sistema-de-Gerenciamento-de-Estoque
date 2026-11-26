@@ -49,10 +49,10 @@
                 <input id="product-name" type="text" name="name" value="{{ old('name', $product->name ?? '') }}" required aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}" class="w-full bg-white/5 border border-white/20 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow text-white rounded-lg px-4 py-3 outline-none transition-colors font-medium">
             </div>
 
-            <!-- Linha 2: Categoria e Marca -->
+            <!-- Linha 2: Setor e Marca -->
             <div class="flex flex-col md:flex-row gap-5">
                 <div class="flex-1">
-                    <label for="product-sector" class="block text-white/80 text-xs font-bold mb-1 uppercase tracking-wider">Categoria</label>
+                    <label for="product-sector" class="block text-white/80 text-xs font-bold mb-1 uppercase tracking-wider">Setor / Categoria</label>
                     <input id="product-sector" type="text" name="sector" value="{{ old('sector', $product->sector ?? '') }}" required aria-invalid="{{ $errors->has('sector') ? 'true' : 'false' }}" class="w-full bg-white/5 border border-white/20 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow text-white rounded-lg px-4 py-3 outline-none transition-colors font-medium">
                 </div>
                 <div class="flex-1">

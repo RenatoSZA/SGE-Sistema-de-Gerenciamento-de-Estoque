@@ -131,6 +131,10 @@ class EmployeeController extends Controller
             return back()->withErrors(['nivel_acesso' => 'Gerentes não têm permissão para promover a Administradores.'])->withInput();
         }
 
+        if (auth()->id() === $employee->id && !$request->has('is_active')) {
+            return back()->withErrors(['is_active' => 'Você não pode desativar sua própria conta.'])->withInput();
+        }
+
         DB::transaction(function () use ($request, $employee, $validated) {
             $matricula = $employee->matricula;
             $newPrefix = $validated['nivel_acesso'] === 'Admin' ? 'A' : ($validated['nivel_acesso'] === 'Gerente' ? 'G' : 'F');
@@ -159,7 +163,7 @@ class EmployeeController extends Controller
                 'departamento' => $validated['departamento'],
                 'horario_entrada' => $validated['horario_entrada'] ?? $employee->horario_entrada ?? '07:00',
                 'horario_saida' => $validated['horario_saida'] ?? $employee->horario_saida ?? '17:00',
-                'is_active' => $request->has('is_active'),
+                'is_active' => auth()->id() === $employee->id ? true : $request->has('is_active'),
             ]);
         });
 

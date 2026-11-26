@@ -1,0 +1,118 @@
+services:
+  # ----------------------------------------------------------------------------
+  # Aplicação Laravel (PHP 8.3-FPM)
+  # ----------------------------------------------------------------------------
+  app:
+    build:
+      context: ./SGE
+      dockerfile: Dockerfile
+    image: sge-app:latest
+    container_name: sge-app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    entrypoint: ["/bin/sh", "/usr/local/bin/entrypoint.sh"]
+    command: ["php-fpm"]
+    environment: &app-env
+      APP_NAME: "${APP_NAME:-SGE}"
+      APP_ENV: "${APP_ENV:-local}"
+      APP_KEY: "${APP_KEY:-base64:19VdJa4WZEr86adbsrDgwTq6l9uo8ZzeIjrJ+/HTYeE=}"
+      APP_DEBUG: "${APP_DEBUG:-true}"
+      APP_URL: "${APP_URL:-http://localhost:8000}"
+      APP_TIMEZONE: "${APP_TIMEZONE:-America/Sao_Paulo}"
+      APP_LOCALE: "${APP_LOCALE:-pt_BR}"
+      DB_CONNECTION: "${DB_CONNECTION:-mysql}"
+      DB_HOST: "${DB_HOST:-db}"
+      DB_PORT: "${DB_PORT:-3306}"
+      DB_DATABASE: "${DB_DATABASE:-sge}"
+      DB_USERNAME: "${DB_USERNAME:-sge}"
+      DB_PASSWORD: "${DB_PASSWORD:-sge_secret}"
+      SESSION_DRIVER: "${SESSION_DRIVER:-database}"
+      CACHE_STORE: "${CACHE_STORE:-database}"
+      QUEUE_CONNECTION: "${QUEUE_CONNECTION:-database}"
+    volumes:
+      - sge_storage:/var/www/html/storage
+      - sge_public_build:/var/www/html/public/build
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - sge-network
+
+  # ----------------------------------------------------------------------------
+  # Worker de Filas em Segundo Plano (Laravel Queue)
+  # ----------------------------------------------------------------------------
+  queue:
+    image: sge-app:latest
+    container_name: sge-queue
+    restart: unless-stopped
+    working_dir: /var/www/html
+    entrypoint: ["/bin/sh", "/usr/local/bin/entrypoint.sh"]
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    environment:
+      <<: *app-env
+    volumes:
+      - sge_storage:/var/www/html/storage
+    depends_on:
+      app:
+        condition: service_started
+      db:
+        condition: service_healthy
+    networks:
+      - sge-network
+
+  # ----------------------------------------------------------------------------
+  # Servidor Web (Nginx)
+  # ----------------------------------------------------------------------------
+  webserver:
+    image: nginx:alpine
+    container_name: sge-webserver
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:80"
+    volumes:
+      - ./SGE/public:/var/www/html/public:ro
+      - sge_public_build:/var/www/html/public/build:ro
+      - sge_storage:/var/www/html/storage:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - sge-network
+
+  # ----------------------------------------------------------------------------
+  # Banco de Dados (MySQL 8.0 Otimizado para Baixo Consumo de RAM)
+  # ----------------------------------------------------------------------------
+  db:
+    image: mysql:8.0
+    container_name: sge-db
+    restart: unless-stopped
+    command: >
+      --performance-schema=OFF
+      --innodb-buffer-pool-size=64M
+      --innodb-log-buffer-size=8M
+      --max-connections=50
+    environment:
+      MYSQL_DATABASE: "${DB_DATABASE:-sge}"
+      MYSQL_USER: "${DB_USERNAME:-sge}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:-sge_secret}"
+      MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:-root_secret}"
+    ports:
+      - "${DB_EXTERNAL_PORT:-3307}:3306"
+    volumes:
+      - sge_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${DB_USERNAME:-sge}", "-p${DB_PASSWORD:-sge_secret}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - sge-network
+
+networks:
+  sge-network:
+    driver: bridge
+
+volumes:
+  sge_db_data:
+  sge_storage:
+  sge_public_build:

@@ -1,0 +1,32 @@
+# ==============================================================================
+# Override para Ambiente de Desenvolvimento com Hot-Reload (PHP/Blade + Vite HMR)
+# Uso: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+# ==============================================================================
+services:
+  app:
+    volumes:
+      - ./SGE:/var/www/html
+      - sge_storage:/var/www/html/storage
+
+  queue:
+    volumes:
+      - ./SGE:/var/www/html
+      - sge_storage:/var/www/html/storage
+
+  webserver:
+    volumes:
+      - ./SGE/public:/var/www/html/public:ro
+      - sge_storage:/var/www/html/storage:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+  vite:
+    image: node:20-alpine
+    container_name: sge-vite
+    working_dir: /var/www/html
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./SGE:/var/www/html
+    networks:
+      - sge-network

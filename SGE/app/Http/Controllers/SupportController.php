@@ -25,9 +25,14 @@ class SupportController extends Controller
     {
         $validated = $request->validate([
             'subject' => 'required|string|max:100',
+            'custom_subject' => 'nullable|required_if:subject,Outros|string|max:100',
             'description' => 'required|string|max:2000',
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
         ]);
+
+        $finalSubject = ($validated['subject'] === 'Outros' && !empty($validated['custom_subject']))
+            ? trim($validated['custom_subject'])
+            : $validated['subject'];
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
@@ -36,7 +41,7 @@ class SupportController extends Controller
 
         SupportTicket::create([
             'user_id' => auth()->id(),
-            'subject' => $validated['subject'],
+            'subject' => $finalSubject,
             'description' => $validated['description'],
             'attachment_path' => $attachmentPath,
             'status' => 'aberto',

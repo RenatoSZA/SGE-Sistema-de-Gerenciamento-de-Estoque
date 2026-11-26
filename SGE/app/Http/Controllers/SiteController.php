@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -38,7 +39,7 @@ class SiteController extends Controller
 
         $user = User::where('matricula', $credentials['matricula'])->first();
 
-        if ($user && !$user->is_active) {
+        if ($user && !$user->is_active && Hash::check($credentials['password'], $user->password)) {
             RateLimiter::hit($throttleKey);
             return back()->withErrors([
                 'matricula' => 'Sua conta está inativa. Entre em contato com o administrador.',

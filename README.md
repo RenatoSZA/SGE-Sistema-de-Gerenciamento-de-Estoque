@@ -63,6 +63,69 @@ Nas próximas vezes que quiser usar o sistema, não é necessário rodar o insta
 
 ---
 
+## 🐳 Como Executar via Docker em Qualquer Máquina (Recomendado)
+
+O **SGE** está totalmente conteinerizado com **PHP 8.3-FPM**, **Nginx**, **Node.js 20 (Vite Build)**, **Worker de Filas** e **MySQL 8.0**. Siga as instruções abaixo para instalar, inicializar e utilizar o sistema em qualquer computador (**Windows, Linux ou macOS**) sem precisar instalar PHP, Composer, Node.js ou MySQL manualmente.
+
+### Passo 1: Instale os Pré-requisitos
+1. **Baixe e instale o Docker Desktop** (para Windows ou macOS) em [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) ou instale o **Docker Engine + Docker Compose** (caso utilize Linux).
+2. **Inicie o Docker Desktop** e aguarde até que o serviço indique que está em execução (*"Engine running"*).
+3. **Instale o Git** ([git-scm.com](https://git-scm.com/)), caso deseje clonar o repositório via terminal (ou baixe o arquivo `.zip` diretamente do GitHub).
+
+### Passo 2: Obtenha os Arquivos do Projeto
+1. **Abra o terminal** (PowerShell, CMD ou Bash) na pasta onde deseja salvar o projeto.
+2. **Clone o repositório** executando o comando abaixo (ou extraia o arquivo `.zip` baixado):
+   ```bash
+   git clone https://github.com/RenatoSZA/SGE-Sistema-de-Gerenciamento-de-Estoque.git
+   ```
+3. **Acesse a pasta raiz do projeto** (onde está localizado o arquivo `docker-compose.yml`):
+   ```bash
+   cd SGE-Sistema-de-Gerenciamento-de-Estoque
+   ```
+
+### Passo 3: Inicie o Sistema
+
+Escolha **uma** das duas opções abaixo de acordo com o seu sistema operacional:
+
+#### Opção A — No Windows (Modo Rápido de 1 Clique)
+1. **Localize o arquivo `iniciar-docker.bat`** na pasta raiz do projeto.
+2. **Dê um duplo clique** sobre `iniciar-docker.bat`.
+3. **Aguarde** enquanto o script constrói as imagens, sobe os contêineres, prepara o banco de dados e abre automaticamente o navegador em **[http://localhost:8000](http://localhost:8000)**.
+
+#### Opção B — Em Qualquer Sistema (Via Terminal: Windows / Linux / macOS)
+1. **Execute o comando de construção e inicialização** na raiz do projeto:
+   ```bash
+   docker compose up -d --build
+   ```
+2. **Acompanhe o progresso da configuração automática** (criação das tabelas e população inicial de produtos e usuários):
+   ```bash
+   docker compose logs -f app
+   ```
+3. **Aguarde** até visualizar no terminal a mensagem de confirmação:
+   ```text
+   SGE Pronto! Servidor disponivel em :8000
+   ```
+4. **Pressione `CTRL + C`** para sair da visualização de logs (os contêineres continuarão rodando em segundo plano).
+
+### Passo 4: Acesse e Teste a Aplicação
+1. **Abra o navegador** e acesse: **[http://localhost:8000](http://localhost:8000)**
+2. **Faça login** utilizando uma das credenciais padrão criadas automaticamente pelo `DashboardSeeder`:
+   - **Perfil Gerente:** Matrícula `G20260001` | Senha: `password`
+   - **Perfil Funcionário:** Matrícula `F20260002` | Senha: `password`
+
+### Passo 5: Gerencie ou Encerre os Contêineres
+Utilize os comandos abaixo na raiz do projeto para gerenciar o ciclo de vida do sistema no dia a dia:
+
+| Ação Desejada | Comando |
+| :--- | :--- |
+| **Desligar o sistema** *(mantendo todos os produtos e movimentações salvos)* | `docker compose down` |
+| **Ligar novamente no dia a dia** *(sem precisar reconstruir a imagem)* | `docker compose up -d` *(ou 2 cliques em `iniciar-docker.bat`)* |
+| **Resetar o banco de fábrica** *(apaga o volume de dados e recria tudo do zero)* | `docker compose down -v && docker compose up -d` |
+| **Executar comandos do Artisan** *(ex.: recriar migrações e seeds)* | `docker compose exec app php artisan migrate:fresh --seed --seeder=DashboardSeeder` |
+| **Modo Desenvolvimento (Hot-Reload)** *(edição PHP/Blade ao vivo + Vite HMR em `:5173`)* | `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d` |
+
+---
+
 ## 🚀 Como Executar Manualmente (Ambiente já configurado / Linux / macOS)
 
 ### Pré-requisitos

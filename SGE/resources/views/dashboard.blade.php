@@ -23,10 +23,10 @@
                         <span class="opacity-90 font-normal">#{{$mov->product->id}}</span>
                     </div>
                     <div class="truncate text-center w-[40%] px-2">
-                        {{ strtoupper($mov->product->name) }}
+                        {{ mb_strtoupper($mov->product->name, 'UTF-8') }}
                     </div>
                     <div class="truncate text-center w-[30%] px-2 border-l border-white/30">
-                        {{ strtoupper($mov->product->brand . '/' . $mov->product->sector) }}
+                        {{ mb_strtoupper($mov->product->brand . '/' . $mov->product->sector, 'UTF-8') }}
                     </div>
                     <div class="w-[15%] text-right border-l border-white/30 pl-2">
                         <span class="sr-only">Quantidade: </span>{{ $isOut ? '-' : '+' }}{{ $mov->quantity_changed }}
@@ -74,7 +74,7 @@
                             </div>
                             <!-- Name -->
                             <div role="cell" class="flex-1 bg-brand-light-brown/80 text-brand-brown font-bold text-xs px-3 py-2 rounded-sm truncate">
-                                {{ strtoupper($emp->name) }}
+                                {{ mb_strtoupper($emp->name, 'UTF-8') }}
                             </div>
                             <!-- Schedule -->
                             <div role="cell" class="w-36 bg-brand-light-brown/80 text-brand-brown font-bold text-xs px-2 py-2 rounded-sm text-center flex justify-center items-center gap-1">

@@ -53,7 +53,11 @@
                 <a href="{{ route('support.index') }}" aria-label="Central de Suporte e FAQ" @if(request()->routeIs('support.*')) aria-current="page" @endif class="w-12 h-12 rounded-xl transition-colors shadow-inner flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow {{ request()->routeIs('support.*') ? 'bg-brand-yellow text-brand-brown' : 'bg-brand-light-brown/90 hover:bg-brand-light-brown text-brand-brown opacity-85 group-hover:opacity-100 focus-visible:opacity-100' }}" title="Suporte">
                     <svg aria-hidden="true" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"></path></svg>
                 </a>
-                <!-- 6. Sair (Logout) -->
+                <!-- 6. Tutoriais (Wiki SGE) -->
+                <a href="{{ route('wiki.index') }}" aria-label="Tutoriais e Wiki do SGE" @if(request()->routeIs('wiki.*')) aria-current="page" @endif class="w-12 h-12 rounded-xl transition-colors shadow-inner flex items-center justify-center group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow {{ request()->routeIs('wiki.*') ? 'bg-brand-yellow text-brand-brown' : 'bg-brand-light-brown/90 hover:bg-brand-light-brown text-brand-brown opacity-85 group-hover:opacity-100 focus-visible:opacity-100' }}" title="Tutoriais">
+                    <svg aria-hidden="true" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"></path></svg>
+                </a>
+                <!-- 7. Sair (Logout) -->
                 <form method="POST" action="{{ route('logout') }}" class="md:mt-auto flex items-center justify-center">
                     @csrf
                     <button type="submit" aria-label="Sair do sistema" class="w-12 h-12 rounded-xl transition-colors shadow-inner flex items-center justify-center bg-red-600/80 hover:bg-red-600 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow" title="Sair do sistema">
