@@ -204,13 +204,339 @@ class WikiController extends Controller
         ];
     }
 
-    public function show(?string $folder = null, ?string $page = null)
+    public static function normalizeText(string $text): string
+    {
+        $lower = mb_strtolower($text, 'UTF-8');
+
+        return strtr($lower, [
+            'á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a',
+            'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+            'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ï' => 'i',
+            'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o',
+            'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u',
+            'ç' => 'c', 'ñ' => 'n', 'ý' => 'y', 'ÿ' => 'y',
+        ]);
+    }
+
+    public static function tokenize(string $query): array
+    {
+        $normalized = trim(self::normalizeText($query));
+        if ($normalized === '') {
+            return [];
+        }
+
+        $tokens = preg_split('/\s+/u', $normalized, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_values(array_unique($tokens));
+    }
+
+    public static function extractViewText(string $dir, string $page): string
+    {
+        $filePath = resource_path("views/wiki/{$dir}/{$page}.blade.php");
+        if (!is_file($filePath)) {
+            return '';
+        }
+
+        $raw = (string) file_get_contents($filePath);
+
+        // Extract captions and badges from @include('wiki.components.print-figure', [...])
+        $extraStrings = [];
+        if (preg_match_all("/'(?:caption|badge)'\s*=>\s*'([^']*)'/u", $raw, $matches)) {
+            $extraStrings = $matches[1];
+        }
+
+        // Remove Blade comments, directives, and echo tags
+        $cleaned = preg_replace('/\{\{--.*?--\}\}/s', ' ', $raw);
+        $cleaned = preg_replace('/@php.*?@endphp/s', ' ', (string) $cleaned);
+        $cleaned = preg_replace('/@include\s*\(.*?\)\s*/s', ' ', (string) $cleaned);
+        $cleaned = preg_replace('/@[a-zA-Z_]+(?:\s*\([^\n]*\))?/u', ' ', (string) $cleaned);
+        $cleaned = preg_replace('/\{\{.*?\}\}|\{!!.*?!!\}/s', ' ', (string) $cleaned);
+
+        // Add spaces around HTML tags before stripping so words don't concatenate
+        $cleaned = preg_replace('/<[^>]+>/', ' ', (string) $cleaned);
+        $cleaned = html_entity_decode((string) $cleaned, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        if (!empty($extraStrings)) {
+            $cleaned .= ' ' . implode(' ', $extraStrings);
+        }
+
+        return trim((string) preg_replace('/\s+/u', ' ', $cleaned));
+    }
+
+    public static function extractSnippet(string $plainText, array $tokens, int $maxLength = 190): string
+    {
+        if ($plainText === '') {
+            return '';
+        }
+
+        $normalizedBody = self::normalizeText($plainText);
+        $bestPos = null;
+
+        foreach ($tokens as $token) {
+            $pos = mb_strpos($normalizedBody, $token, 0, 'UTF-8');
+            if ($pos !== false && ($bestPos === null || $pos < $bestPos)) {
+                $bestPos = $pos;
+            }
+        }
+
+        $totalLength = mb_strlen($plainText, 'UTF-8');
+
+        if ($bestPos === null) {
+            $snippet = mb_substr($plainText, 0, $maxLength, 'UTF-8');
+            return $totalLength > $maxLength ? rtrim($snippet) . '…' : $snippet;
+        }
+
+        $start = max(0, $bestPos - 65);
+        $snippet = mb_substr($plainText, $start, $maxLength, 'UTF-8');
+
+        // Align snippet boundaries to word edges when trimmed
+        if ($start > 0) {
+            $firstSpace = mb_strpos($snippet, ' ', 0, 'UTF-8');
+            if ($firstSpace !== false && $firstSpace < 25) {
+                $snippet = mb_substr($snippet, $firstSpace + 1, null, 'UTF-8');
+            }
+            $snippet = '…' . ltrim($snippet);
+        }
+
+        if ($start + $maxLength < $totalLength) {
+            $lastSpace = mb_strrpos($snippet, ' ', 0, 'UTF-8');
+            if ($lastSpace !== false && $lastSpace > mb_strlen($snippet, 'UTF-8') - 25) {
+                $snippet = mb_substr($snippet, 0, $lastSpace, 'UTF-8');
+            }
+            $snippet = rtrim($snippet) . '…';
+        }
+
+        return $snippet;
+    }
+
+    public static function highlightText(string $text, string $query): string
+    {
+        $tokens = self::tokenize($query);
+        if ($text === '' || empty($tokens)) {
+            return e($text);
+        }
+
+        // Sort longest tokens first to prefer longer matches
+        usort($tokens, fn (string $a, string $b) => mb_strlen($b, 'UTF-8') <=> mb_strlen($a, 'UTF-8'));
+
+        $normalized = self::normalizeText($text);
+        $textLen = mb_strlen($text, 'UTF-8');
+
+        // Guard against any rare length mismatch between original and normalized strings
+        if (mb_strlen($normalized, 'UTF-8') !== $textLen) {
+            return e($text);
+        }
+
+        $ranges = [];
+        foreach ($tokens as $token) {
+            $tokenLen = mb_strlen($token, 'UTF-8');
+            if ($tokenLen === 0) {
+                continue;
+            }
+            $offset = 0;
+            while (($pos = mb_strpos($normalized, $token, $offset, 'UTF-8')) !== false) {
+                $ranges[] = [$pos, $pos + $tokenLen];
+                $offset = $pos + $tokenLen;
+            }
+        }
+
+        if (empty($ranges)) {
+            return e($text);
+        }
+
+        // Merge overlapping/adjacent ranges
+        usort($ranges, fn (array $a, array $b) => $a[0] <=> $b[0]);
+        $merged = [];
+        foreach ($ranges as $range) {
+            if (empty($merged) || $range[0] > $merged[count($merged) - 1][1]) {
+                $merged[] = $range;
+            } else {
+                $merged[count($merged) - 1][1] = max($merged[count($merged) - 1][1], $range[1]);
+            }
+        }
+
+        $result = '';
+        $cursor = 0;
+        foreach ($merged as [$start, $end]) {
+            if ($start > $cursor) {
+                $result .= e(mb_substr($text, $cursor, $start - $cursor, 'UTF-8'));
+            }
+            $matchedPart = mb_substr($text, $start, $end - $start, 'UTF-8');
+            $result .= '<mark class="bg-brand-yellow/30 text-brand-yellow font-bold px-0.5 rounded">' . e($matchedPart) . '</mark>';
+            $cursor = $end;
+        }
+
+        if ($cursor < $textLen) {
+            $result .= e(mb_substr($text, $cursor, $textLen - $cursor, 'UTF-8'));
+        }
+
+        return $result;
+    }
+
+    public static function search(string $query, ?string $roleFilter = null): array
+    {
+        $tokens = self::tokenize($query);
+        $normalizedPhrase = trim(self::normalizeText($query));
+
+        if (empty($tokens)) {
+            return ['folders' => [], 'articles' => []];
+        }
+
+        $catalog = self::catalog();
+        $matchingFolders = [];
+        $matchingArticles = [];
+
+        foreach ($catalog as $folderSlug => $folderMeta) {
+            $folderTitleNorm = self::normalizeText($folderMeta['title'] . ' ' . $folderMeta['short_title']);
+            $folderDescNorm = self::normalizeText($folderMeta['description'] . ' ' . $folderMeta['role'] . ' ' . $folderMeta['dir'] . ' ' . $folderSlug);
+            $folderHaystack = $folderTitleNorm . ' ' . $folderDescNorm;
+
+            $folderMatchesAll = true;
+            foreach ($tokens as $token) {
+                if (!str_contains($folderHaystack, $token)) {
+                    $folderMatchesAll = false;
+                    break;
+                }
+            }
+
+            if ($folderMatchesAll && ($roleFilter === null || $roleFilter === '' || $folderMeta['role'] === $roleFilter)) {
+                $score = 0;
+                if (str_contains($folderTitleNorm, $normalizedPhrase)) {
+                    $score += 80;
+                }
+                if (str_contains($folderDescNorm, $normalizedPhrase)) {
+                    $score += 40;
+                }
+                foreach ($tokens as $token) {
+                    if (str_contains($folderTitleNorm, $token)) {
+                        $score += 25;
+                    }
+                    if (str_contains($folderDescNorm, $token)) {
+                        $score += 10;
+                    }
+                }
+
+                $matchingFolders[] = [
+                    'slug' => $folderSlug,
+                    'meta' => $folderMeta,
+                    'score' => $score,
+                ];
+            }
+
+            foreach ($folderMeta['pages'] as $pageSlug => $pageMeta) {
+                if ($roleFilter !== null && $roleFilter !== '' && $pageMeta['role'] !== $roleFilter) {
+                    continue;
+                }
+
+                $bodyPlain = self::extractViewText($folderMeta['dir'], $pageSlug);
+                $titleNorm = self::normalizeText($pageMeta['title']);
+                $summaryNorm = self::normalizeText($pageMeta['summary']);
+                $metaNorm = self::normalizeText($pageSlug . ' ' . $pageMeta['role']);
+                $bodyNorm = self::normalizeText($bodyPlain);
+
+                $haystack = $titleNorm . ' ' . $summaryNorm . ' ' . $metaNorm . ' ' . $folderHaystack . ' ' . $bodyNorm;
+
+                $matchesAll = true;
+                foreach ($tokens as $token) {
+                    if (!str_contains($haystack, $token)) {
+                        $matchesAll = false;
+                        break;
+                    }
+                }
+
+                if (!$matchesAll) {
+                    continue;
+                }
+
+                $score = 0;
+                if (str_contains($titleNorm, $normalizedPhrase)) {
+                    $score += 100;
+                }
+                if (str_contains($summaryNorm, $normalizedPhrase)) {
+                    $score += 60;
+                }
+                if (str_contains($bodyNorm, $normalizedPhrase)) {
+                    $score += 30;
+                }
+
+                $matchedInBody = false;
+                foreach ($tokens as $token) {
+                    if (str_contains($titleNorm, $token)) {
+                        $score += 30;
+                    }
+                    if (str_contains($summaryNorm, $token)) {
+                        $score += 15;
+                    }
+                    if (str_contains($folderHaystack, $token)) {
+                        $score += 10;
+                    }
+                    if (str_contains($bodyNorm, $token)) {
+                        $score += 5;
+                        $matchedInBody = true;
+                    }
+                }
+
+                $matchingArticles[] = [
+                    'folderSlug' => $folderSlug,
+                    'folderMeta' => $folderMeta,
+                    'pageSlug' => $pageSlug,
+                    'pageMeta' => $pageMeta,
+                    'snippet' => $matchedInBody ? self::extractSnippet($bodyPlain, $tokens) : '',
+                    'score' => $score,
+                ];
+            }
+        }
+
+        usort($matchingFolders, fn (array $a, array $b) => $b['score'] <=> $a['score']);
+        usort($matchingArticles, fn (array $a, array $b) => $b['score'] <=> $a['score']);
+
+        return [
+            'folders' => $matchingFolders,
+            'articles' => $matchingArticles,
+        ];
+    }
+
+    public static function sidebarSearchIndex(array $catalog): array
+    {
+        $index = [
+            'folders' => [],
+            'pages' => [],
+        ];
+
+        foreach ($catalog as $folderSlug => $folderMeta) {
+            $index['folders'][$folderSlug] = self::normalizeText(
+                $folderMeta['title'] . ' ' . $folderMeta['short_title'] . ' ' . $folderMeta['description'] . ' ' . $folderMeta['role'] . ' ' . $folderMeta['dir'] . ' ' . $folderSlug
+            );
+
+            foreach ($folderMeta['pages'] as $pageSlug => $pageMeta) {
+                $bodyPlain = self::extractViewText($folderMeta['dir'], $pageSlug);
+                $index['pages']["{$folderSlug}/{$pageSlug}"] = self::normalizeText(
+                    $pageMeta['title'] . ' ' . $pageMeta['summary'] . ' ' . $pageMeta['role'] . ' ' . $pageSlug . ' ' . $bodyPlain
+                );
+            }
+        }
+
+        return $index;
+    }
+
+    public function show(Request $request, ?string $folder = null, ?string $page = null)
     {
         $catalog = self::catalog();
+        $sidebarSearchIndex = self::sidebarSearchIndex($catalog);
+        $searchQuery = trim((string) $request->query('q', ''));
+        $roleFilter = trim((string) $request->query('role', ''));
 
         if ($folder === null) {
+            $searchResults = $searchQuery !== ''
+                ? self::search($searchQuery, $roleFilter !== '' ? $roleFilter : null)
+                : null;
+
             return view('wiki.index', [
                 'catalog' => $catalog,
+                'sidebarSearchIndex' => $sidebarSearchIndex,
+                'searchQuery' => $searchQuery,
+                'roleFilter' => $roleFilter,
+                'searchResults' => $searchResults,
                 'currentFolderKey' => null,
                 'currentPageKey' => null,
                 'currentFolder' => null,
@@ -238,6 +564,9 @@ class WikiController extends Controller
             $viewPath = "wiki.{$currentFolder['dir']}.index";
             return view($viewPath, [
                 'catalog' => $catalog,
+                'sidebarSearchIndex' => $sidebarSearchIndex,
+                'searchQuery' => $searchQuery,
+                'roleFilter' => $roleFilter,
                 'currentFolderKey' => $folder,
                 'currentPageKey' => null,
                 'currentFolder' => $currentFolder,
@@ -254,6 +583,9 @@ class WikiController extends Controller
 
         return view($viewPath, [
             'catalog' => $catalog,
+            'sidebarSearchIndex' => $sidebarSearchIndex,
+            'searchQuery' => $searchQuery,
+            'roleFilter' => $roleFilter,
             'currentFolderKey' => $folder,
             'currentPageKey' => $page,
             'currentFolder' => $currentFolder,

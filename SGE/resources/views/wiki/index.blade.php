@@ -14,7 +14,171 @@
                 Controle de Estoque &bull; Movimentações &bull; Catálogo de Produtos &bull; Gestão de Equipe &bull; Auditoria
             </p>
         </div>
+
+        <!-- Barra de Pesquisa Principal da Wiki -->
+        <div class="mt-5 bg-black/20 border border-white/15 rounded-2xl p-4">
+            <form action="{{ route('wiki.index') }}" method="GET" role="search" aria-label="Pesquisar tutoriais e palavras-chave na Wiki" class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1">
+                    <label for="wiki-main-search" class="sr-only">Pesquisar tópicos, palavras-chave, códigos ou procedimentos</label>
+                    <svg aria-hidden="true" class="w-4 h-4 text-white/60 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input id="wiki-main-search"
+                           type="search"
+                           name="q"
+                           value="{{ $searchQuery ?? '' }}"
+                           placeholder="Pesquisar tópicos, palavras-chave, códigos (ex: matrícula, Mudar@123, estorno, CPF)..."
+                           class="w-full bg-white/10 border border-white/15 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow/60 text-white text-sm rounded-xl pl-10 pr-4 py-2.5 outline-none transition-colors placeholder:text-white/55">
+                </div>
+
+                <label for="wiki-role-filter" class="sr-only">Filtrar por perfil</label>
+                <select id="wiki-role-filter"
+                        name="role"
+                        class="bg-brand-brown border border-white/15 focus:border-brand-yellow focus:ring-2 focus:ring-brand-yellow/60 text-white text-xs font-semibold rounded-xl px-3 py-2.5 outline-none">
+                    <option value="">Todos os perfis</option>
+                    <option value="Todos" @selected(($roleFilter ?? '') === 'Todos')>Acesso: Todos</option>
+                    <option value="Gerente / Admin" @selected(($roleFilter ?? '') === 'Gerente / Admin')>Gerente / Admin</option>
+                    <option value="Exclusivo Admin" @selected(($roleFilter ?? '') === 'Exclusivo Admin')>Exclusivo Admin</option>
+                </select>
+
+                <button type="submit"
+                        class="bg-brand-yellow text-brand-brown font-black text-xs uppercase tracking-wider px-5 py-2.5 rounded-xl hover:bg-white transition-colors shadow-sm shrink-0">
+                    Pesquisar
+                </button>
+            </form>
+
+            <!-- Atalhos de Palavras-chave Populares -->
+            <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="text-white/60 font-semibold mr-1">Sugestões:</span>
+                @foreach(['matrícula', 'Mudar@123', 'estoque baixo', 'estorno', 'soft delete', 'CPF', 'chamado', 'avisos'] as $suggestion)
+                    <a href="{{ route('wiki.index', ['q' => $suggestion]) }}"
+                       class="px-2.5 py-0.5 rounded-full border transition-colors {{ ($searchQuery ?? '') === $suggestion ? 'bg-brand-yellow text-brand-brown border-brand-yellow font-black' : 'bg-white/5 text-white/80 border-white/15 hover:border-brand-yellow hover:text-brand-yellow font-medium' }}">
+                        {{ $suggestion }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
     </div>
+
+    @if($searchResults !== null)
+        @php
+            $totalFolders = count($searchResults['folders']);
+            $totalArticles = count($searchResults['articles']);
+            $totalResults = $totalFolders + $totalArticles;
+        @endphp
+
+        <hr class="border-white/10 my-6">
+
+        <!-- Resultados da Pesquisa -->
+        <section class="mb-8" aria-live="polite">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div>
+                    <h2 class="text-lg md:text-xl font-black text-brand-yellow flex items-center gap-2">
+                        <span>🔍</span>
+                        <span>Resultados da Pesquisa</span>
+                    </h2>
+                    <p class="text-xs text-white/75 mt-1">
+                        @if($totalResults > 0)
+                            Encontrado(s) <strong class="text-white">{{ $totalArticles }}</strong> {{ $totalArticles === 1 ? 'tutorial' : 'tutoriais' }}
+                            @if($totalFolders > 0)
+                                e <strong class="text-white">{{ $totalFolders }}</strong> {{ $totalFolders === 1 ? 'pasta' : 'pastas' }}
+                            @endif
+                            para <strong class="text-brand-yellow">"{{ $searchQuery }}"</strong>@if(!empty($roleFilter)) (Perfil: <strong>{{ $roleFilter }}</strong>)@endif.
+                        @else
+                            Nenhum resultado encontrado para <strong class="text-brand-yellow">"{{ $searchQuery }}"</strong>@if(!empty($roleFilter)) no perfil <strong>{{ $roleFilter }}</strong>@endif.
+                        @endif
+                    </p>
+                </div>
+
+                <a href="{{ route('wiki.index') }}"
+                   class="text-xs font-bold text-white/85 hover:text-brand-yellow bg-white/10 hover:bg-white/15 border border-white/15 px-3.5 py-2 rounded-xl transition-colors">
+                    &larr; Limpar pesquisa
+                </a>
+            </div>
+
+            @if($totalResults === 0)
+                <div class="bg-white/5 border border-white/15 rounded-2xl p-6 text-center">
+                    <p class="text-sm font-bold text-white mb-2">Não encontramos tutoriais com essa combinação de termos.</p>
+                    <p class="text-xs text-white/75 mb-4">
+                        Tente usar palavras mais curtas (ex.: <em>senha</em>, <em>entrada</em>, <em>saída</em>, <em>auditoria</em>, <em>anexo</em>) ou remover o filtro de perfil.
+                    </p>
+                    <a href="{{ route('wiki.index') }}"
+                       class="inline-block bg-brand-yellow text-brand-brown font-black text-xs uppercase px-4 py-2 rounded-xl hover:bg-white transition-colors">
+                        Ver todo o catálogo da Wiki
+                    </a>
+                </div>
+            @else
+                @if($totalFolders > 0)
+                    <div class="mb-6">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-white/70 mb-3">
+                            📁 Pastas Relacionadas ({{ $totalFolders }})
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            @foreach($searchResults['folders'] as $folderItem)
+                                @php $fMeta = $folderItem['meta']; @endphp
+                                <a href="{{ route('wiki.index', ['folder' => $folderItem['slug']]) }}"
+                                   class="bg-white/5 hover:bg-white/10 border border-white/15 hover:border-brand-yellow rounded-2xl p-4 transition-all group block">
+                                    <div class="flex items-start justify-between gap-2 mb-1.5">
+                                        <span class="text-sm font-black text-brand-yellow group-hover:underline flex items-center gap-1.5">
+                                            <span>{{ $fMeta['icon'] }}</span>
+                                            <span>{!! \App\Http\Controllers\WikiController::highlightText($fMeta['short_title'], $searchQuery) !!}</span>
+                                        </span>
+                                        <span class="shrink-0 text-[10px] font-black uppercase px-2 py-0.5 rounded-full border {{ $fMeta['role'] === 'Todos' ? 'bg-green-500/20 text-green-300 border-green-400/40' : 'bg-blue-500/20 text-blue-200 border-blue-400/40' }}">
+                                            {{ $fMeta['role'] }}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-white/80 leading-relaxed">
+                                        {!! \App\Http\Controllers\WikiController::highlightText($fMeta['description'], $searchQuery) !!}
+                                    </p>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if($totalArticles > 0)
+                    <div>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-white/70 mb-3">
+                            📄 Tutoriais Encontrados ({{ $totalArticles }})
+                        </h3>
+                        <div class="flex flex-col gap-3">
+                            @foreach($searchResults['articles'] as $articleItem)
+                                @php
+                                    $fMeta = $articleItem['folderMeta'];
+                                    $pMeta = $articleItem['pageMeta'];
+                                @endphp
+                                <a href="{{ route('wiki.index', ['folder' => $articleItem['folderSlug'], 'page' => $articleItem['pageSlug']]) }}"
+                                   class="bg-white/5 hover:bg-white/10 border border-white/15 hover:border-brand-yellow rounded-2xl p-4 transition-all group block">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                        <span class="text-[11px] font-bold text-white/75 bg-black/25 px-2.5 py-0.5 rounded-full">
+                                            {{ $fMeta['icon'] }} {{ $fMeta['short_title'] }}
+                                        </span>
+                                        <span class="shrink-0 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full border {{ $pMeta['role'] === 'Todos' ? 'bg-green-500/20 text-green-300 border-green-400/40' : ($pMeta['role'] === 'Exclusivo Admin' ? 'bg-red-500/20 text-red-200 border-red-400/40' : 'bg-blue-500/20 text-blue-200 border-blue-400/40') }}">
+                                            {{ $pMeta['role'] }}
+                                        </span>
+                                    </div>
+
+                                    <h4 class="text-sm md:text-base font-black text-brand-yellow group-hover:underline">
+                                        📄 {!! \App\Http\Controllers\WikiController::highlightText($pMeta['title'], $searchQuery) !!}
+                                    </h4>
+
+                                    <p class="text-xs text-white/85 mt-1 leading-relaxed">
+                                        {!! \App\Http\Controllers\WikiController::highlightText($pMeta['summary'], $searchQuery) !!}
+                                    </p>
+
+                                    @if(!empty($articleItem['snippet']))
+                                        <p class="mt-2.5 text-[11px] text-white/70 bg-black/20 border-l-2 border-brand-yellow/60 pl-3 py-1.5 rounded-r-lg leading-relaxed">
+                                            {!! \App\Http\Controllers\WikiController::highlightText($articleItem['snippet'], $searchQuery) !!}
+                                        </p>
+                                    @endif
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            @endif
+        </section>
+    @else
 
     <hr class="border-white/10 my-6">
 
@@ -157,4 +321,5 @@
             <li>Informe o código <code>#ID</code> do produto ou a matrícula relacionada ao problema.</li>
         </ul>
     </section>
+    @endif
 @endsection
